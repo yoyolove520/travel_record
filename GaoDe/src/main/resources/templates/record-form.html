@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle ?: '旅行记录'}">旅行记录</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSRF Token Meta Tags -->
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <style>
+        /* 导航栏样式 */
+        .navbar-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 12px 0;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 600;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navbar-brand:hover {
+            transform: translateY(-1px);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .navbar-nav .nav-link {
+            color: rgba(255,255,255,0.9) !important;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            margin: 0 5px;
+        }
+
+        .navbar-nav .nav-link:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateY(-2px);
+        }
+
+        .navbar-nav .nav-link.active {
+            background: rgba(255,255,255,0.2);
+            color: white !important;
+        }
+
+        .navbar-toggler {
+            border: none;
+            color: white;
+        }
+
+        .navbar-toggler:focus {
+            box-shadow: none;
+        }
+
+        /* 整体美化样式 */
+        .main-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px 0;
+        }
+
+        /* 表单容器 */
+        .form-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .form-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+
+        .form-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .form-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        }
+
+        .form-header h2 {
+            margin: 0;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .form-body {
+            padding: 30px;
+        }
+
+        /* 表单控件美化 */
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 用户下拉菜单 */
+        .dropdown-menu {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            padding: 10px 0;
+        }
+
+        .dropdown-item {
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .dropdown-divider {
+            margin: 8px 0;
+        }
+
+        /* 成功/错误消息提示 */
+        .alert-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            max-width: 400px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .alert-toast .alert {
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: none;
+        }
+
+        /* 加载指示器 */
+        .spinner-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            display: none;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        /* 按钮容器样式 */
+        .button-container {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        /* 按钮样式 */
+        .flex-fill {
+            min-width: 120px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-outline-secondary.flex-fill:hover {
+            background-color: #6c757d;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(108, 117, 125, 0.3);
+        }
+
+        .btn-primary.flex-fill:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        /* 导航栏用户名样式 */
+        .navbar-brand .username-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: white;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .navbar-brand {
+                font-size: 1.2rem;
+            }
+
+            .navbar-brand i {
+                font-size: 1.3rem;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .flex-fill {
+                min-width: 100px;
+                padding: 8px 15px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container">
+        <a class="navbar-brand" href="/map">
+            <i class="fas fa-globe-americas"></i>
+            <span th:if="${username != null}" th:text="${username} + '的足迹地图'">足迹地图</span>
+            <span th:if="${username == null}">足迹地图</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/map">
+                        <i class="fas fa-map-marked-alt"></i> 返回地图
+                    </a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user"></i> 个人中心
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="/profile"><i class="fas fa-user-circle"></i> 个人信息</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> 退出登录</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- 主内容区域 -->
+<div class="main-container">
+    <div class="form-container">
+        <div class="form-card">
+            <div class="form-header">
+                <h2>
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span th:text="${record != null ? '编辑旅行记录' : '添加旅行记录'}">添加旅行记录</span>
+                </h2>
+            </div>
+            <div class="form-body">
+                <form id="recordForm">
+                    <!-- CSRF Token (Spring Security) -->
+                    <input type="hidden" th:name="${_csrf != null ? _csrf.parameterName : '_csrf'}"
+                           th:value="${_csrf != null ? _csrf.token : ''}" />
+                    <div class="mb-3">
+                        <label for="title" class="form-label">记录标题 *</label>
+                        <input type="text" class="form-control" id="title" name="title"
+                               th:value="${record?.title}" required
+                               placeholder="例如：故宫之旅">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="locationName" class="form-label">地点名称 *</label>
+                        <input type="text" class="form-control" id="locationName" name="locationName"
+                               th:value="${record?.locationName}" required
+                               placeholder="例如：北京故宫">
+                        <div class="form-text">请输入地点名称</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="latitude" class="form-label">纬度 *</label>
+                            <input type="number" step="any" class="form-control" id="latitude" name="latitude"
+                                   th:value="${record?.latitude}" required
+                                   placeholder="例如：39.916344">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="longitude" class="form-label">经度 *</label>
+                            <input type="number" step="any" class="form-control" id="longitude" name="longitude"
+                                   th:value="${record?.longitude}" required
+                                   placeholder="例如：116.397155">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="visitDate" class="form-label">访问日期 *</label>
+                        <input type="date" class="form-control" id="visitDate" name="visitDate"
+                               th:value="${record?.visitDate}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label">详细地址</label>
+                        <input type="text" class="form-control" id="address" name="address"
+                               th:value="${record?.address}"
+                               placeholder="例如：北京市东城区景山前街4号">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">地点描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"
+                                  placeholder="描述这个地点的特色和背景..."
+                                  th:text="${record?.description}"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="reflection" class="form-label">我的感想</label>
+                        <textarea class="form-control" id="reflection" name="reflection" rows="4"
+                                  placeholder="记录你在这个地方的感受和体验..."
+                                  th:text="${record?.reflection}"></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between gap-2 button-container">
+                        <a href="/map" class="btn btn-outline-secondary flex-fill">
+                            <i class="fas fa-times me-2"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-primary flex-fill" id="submitBtn">
+                            <i class="fas fa-save me-2"></i>
+                            <span th:text="${record != null ? '更新记录' : '保存记录'}">保存记录</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 加载指示器 -->
+<div class="spinner-container" id="loadingSpinner">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">加载中...</span>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // CSRF令牌
+    let csrfToken = '';
+    let csrfHeader = '';
+
+    // 页面加载后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('页面加载完成...');
+
+        // 获取CSRF令牌
+        const csrfMeta = document.querySelector('meta[name="_csrf"]');
+        const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+
+        if (csrfMeta && csrfHeaderMeta) {
+            csrfToken = csrfMeta.getAttribute('content');
+            csrfHeader = csrfHeaderMeta.getAttribute('content');
+            console.log('✅ CSRF令牌获取成功:', csrfToken.substring(0, 10) + '...');
+        } else {
+            console.warn('⚠️ 未找到CSRF meta标签');
+        }
+
+        // 初始化事件监听器
+        initEventListeners();
+
+        // 设置默认日期为今天（如果是新增记录）
+        const isEditMode = document.getElementById('visitDate').value !== '';
+        if (!isEditMode) {
+            document.getElementById('visitDate').valueAsDate = new Date();
+        }
+
+        // 修改表单提交方式为AJAX
+        modifyFormSubmit();
+    });
+
+    // 初始化事件监听器
+    function initEventListeners() {
+        console.log('初始化事件监听器...');
+
+        // 退出登录按钮
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', handleLogout);
+        }
+    }
+
+    // 修改表单提交为AJAX
+    function modifyFormSubmit() {
+        const form = document.getElementById('recordForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                // 验证表单
+                if (!validateFormBeforeSubmit()) {
+                    return false;
+                }
+
+                // 显示加载指示器
+                showLoading(true);
+
+                // 收集表单数据
+                const formData = {
+                    title: document.getElementById('title').value,
+                    locationName: document.getElementById('locationName').value,
+                    latitude: parseFloat(document.getElementById('latitude').value),
+                    longitude: parseFloat(document.getElementById('longitude').value),
+                    visitDate: document.getElementById('visitDate').value,
+                    address: document.getElementById('address').value,
+                    description: document.getElementById('description').value,
+                    reflection: document.getElementById('reflection').value
+                };
+
+                // 确定URL和方法
+                const url = document.getElementById('recordForm').getAttribute('action') ||
+                    (window.location.pathname.includes('/edit/') ? window.location.pathname : '/records/save');
+                const method = 'POST';
+
+                // 提交到后端
+                fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(csrfToken && csrfHeader ? { [csrfHeader]: csrfToken } : {})
+                    },
+                    body: JSON.stringify(formData)
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            // 如果是403错误，可能是CSRF令牌问题
+                            if (response.status === 403) {
+                                throw new Error('权限不足，可能是CSRF令牌无效');
+                            }
+                            return response.json().then(data => {
+                                throw new Error(data.message || `HTTP错误: ${response.status}`);
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            showSuccess('记录保存成功！');
+                            // 3秒后跳转回地图页面
+                            setTimeout(() => {
+                                window.location.href = '/map';
+                            }, 2000);
+                        } else {
+                            showError(data.message);
+                            showLoading(false);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('保存错误:', error);
+                        showError('保存失败：' + error.message);
+                        showLoading(false);
+                    });
+
+                return false;
+            });
+        }
+    }
+
+    // 表单提交前的验证
+    function validateFormBeforeSubmit() {
+        const latitude = document.getElementById('latitude').value;
+        const longitude = document.getElementById('longitude').value;
+        const locationName = document.getElementById('locationName').value;
+        const title = document.getElementById('title').value;
+        const visitDate = document.getElementById('visitDate').value;
+
+        // 验证必填字段
+        if (!title.trim()) {
+            showError('请输入记录标题');
+            document.getElementById('title').focus();
+            return false;
+        }
+
+        if (!locationName.trim()) {
+            showError('请输入地点名称');
+            document.getElementById('locationName').focus();
+            return false;
+        }
+
+        if (!latitude || !longitude) {
+            showError('请输入经纬度坐标');
+            document.getElementById('latitude').focus();
+            return false;
+        }
+
+        // 验证经纬度格式
+        const latNum = parseFloat(latitude);
+        const lngNum = parseFloat(longitude);
+
+        if (isNaN(latNum) || isNaN(lngNum)) {
+            showError('经纬度必须为数字');
+            return false;
+        }
+
+        if (latNum < -90 || latNum > 90) {
+            showError('纬度必须在-90到90之间');
+            document.getElementById('latitude').focus();
+            return false;
+        }
+
+        if (lngNum < -180 || lngNum > 180) {
+            showError('经度必须在-180到180之间');
+            document.getElementById('longitude').focus();
+            return false;
+        }
+
+        if (!visitDate) {
+            showError('请选择访问日期');
+            document.getElementById('visitDate').focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    // 处理退出登录
+    function handleLogout(e) {
+        e.preventDefault();
+
+        if (confirm('确定要退出登录吗？')) {
+            // 创建并提交退出登录表单
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/logout';
+
+            // 添加CSRF token
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = '_csrf';
+            csrfInput.value = csrfToken;
+            form.appendChild(csrfInput);
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    // HTML转义函数
+    function escapeHtml(unsafe) {
+        if (!unsafe) return '';
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // 显示加载指示器
+    function showLoading(show) {
+        const spinner = document.getElementById('loadingSpinner');
+        if (spinner) {
+            spinner.style.display = show ? 'flex' : 'none';
+        }
+
+        // 禁用/启用提交按钮
+        const submitBtn = document.getElementById('submitBtn');
+        if (submitBtn) {
+            submitBtn.disabled = show;
+            if (show) {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>保存中...';
+            } else {
+                const isEdit = document.querySelector('input[name="id"]') !== null;
+                submitBtn.innerHTML = `<i class="fas fa-save me-2"></i>${isEdit ? '更新记录' : '保存记录'}`;
+            }
+        }
+    }
+
+    // 显示成功消息
+    function showSuccess(message) {
+        // 如果已经存在Toast，先移除
+        const existingToast = document.querySelector('.alert-toast.alert-success');
+        if (existingToast) {
+            existingToast.parentNode.remove();
+        }
+
+        // 创建Toast元素
+        const toastContainer = document.createElement('div');
+        toastContainer.className = 'alert-toast';
+        toastContainer.innerHTML = `
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                <strong>${escapeHtml(message)}</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+
+        document.body.appendChild(toastContainer);
+
+        // 5秒后自动移除
+        setTimeout(() => {
+            if (toastContainer.parentNode) {
+                toastContainer.remove();
+            }
+        }, 5000);
+    }
+
+    // 显示错误消息
+    function showError(message) {
+        // 如果已经存在Toast，先移除
+        const existingToast = document.querySelector('.alert-toast.alert-danger');
+        if (existingToast) {
+            existingToast.parentNode.remove();
+        }
+
+        // 创建Toast元素
+        const toastContainer = document.createElement('div');
+        toastContainer.className = 'alert-toast';
+        toastContainer.innerHTML = `
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                <strong>错误：</strong> ${escapeHtml(message)}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+
+        document.body.appendChild(toastContainer);
+
+        // 10秒后自动移除
+        setTimeout(() => {
+            if (toastContainer.parentNode) {
+                toastContainer.remove();
+            }
+        }, 10000);
+    }
+</script>
+</body>
+</html>

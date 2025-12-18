@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的足迹</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSRF Token Meta Tags -->
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <style>
+        /* 导航栏样式 */
+        .navbar-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 12px 0;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 600;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navbar-brand:hover {
+            transform: translateY(-1px);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .navbar-nav .nav-link {
+            color: rgba(255,255,255,0.9) !important;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            margin: 0 5px;
+        }
+
+        .navbar-nav .nav-link:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateY(-2px);
+        }
+
+        .navbar-nav .nav-link.active {
+            background: rgba(255,255,255,0.2);
+            color: white !important;
+        }
+
+        .navbar-toggler {
+            border: none;
+            color: white;
+        }
+
+        .navbar-toggler:focus {
+            box-shadow: none;
+        }
+
+        /* 整体美化样式 */
+        .main-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px 0;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            display: flex;
+            height: calc(100vh - 100px);
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        /* 侧边栏美化 */
+        .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            width: 400px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            /* 隐藏滚动条但保留滚动功能 */
+            overflow-y: auto;
+            scrollbar-width: none; /* Firefox */
+        }
+
+        /* Chrome, Safari, Edge */
+        .sidebar::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* 地图容器美化 */
+        .map-container {
+            flex: 1;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            background: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            border-radius: 20px;
+        }
+
+        /* 记录项美化 */
+        .record-item {
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+            padding: 20px 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border-radius: 12px;
+            margin: 5px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .record-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .record-item:hover::before {
+            left: 100%;
+        }
+
+        .record-item:last-child {
+            border-bottom: none;
+        }
+
+        .record-item:hover {
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            padding: 20px 15px;
+            margin: 5px -5px;
+        }
+
+        .record-active {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%) !important;
+            border-left: 4px solid #2196f3;
+            padding-left: 20px;
+        }
+
+        .record-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .record-title::before {
+            content: '📍';
+            font-size: 1.2em;
+        }
+
+        .record-meta {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .record-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .record-meta-item i {
+            color: #3498db;
+            width: 16px;
+        }
+
+        .record-details {
+            font-size: 0.9rem;
+            color: #555;
+            line-height: 1.5;
+            margin-top: 10px;
+        }
+
+        .record-description {
+            margin-bottom: 10px;
+            padding: 10px;
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 8px;
+            border-left: 3px solid #95a5a6;
+        }
+
+        .record-reflection {
+            font-style: italic;
+            color: #27ae60;
+            background: linear-gradient(135deg, #f8fff9 0%, #e8f5e8 100%);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #27ae60;
+            position: relative;
+        }
+
+        .record-reflection::before {
+            content: '"';
+            font-size: 2em;
+            color: #27ae60;
+            position: absolute;
+            top: 5px;
+            left: 8px;
+            opacity: 0.3;
+        }
+
+        /* 操作按钮美化 */
+        .record-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .record-item:hover .record-actions {
+            opacity: 1;
+        }
+
+        .btn-action {
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border-color: #3498db;
+        }
+
+        .btn-edit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            border-color: #e74c3c;
+        }
+
+        .btn-delete:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+            color: white;
+            border-color: #9b59b6;
+        }
+
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(155, 89, 182, 0.4);
+        }
+
+        /* 头部美化 */
+        .sidebar-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: -25px -25px 25px -25px;
+            padding: 25px;
+            border-radius: 20px 20px 0 0;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        }
+
+        .sidebar-header h4 {
+            margin: 0;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 添加记录按钮 */
+        .add-record-btn {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .add-record-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            color: white;
+        }
+
+        /* 加载状态美化 */
+        .map-loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            flex-direction: column;
+            color: #6c757d;
+            border-radius: 20px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 空状态美化 */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #7f8c8d;
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .btn-empty {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 10px 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration-line: none;
+        }
+
+        .btn-empty:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 滚动条美化 */
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+            border-radius: 10px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+                height: auto;
+            }
+            .sidebar {
+                width: 100%;
+                margin-bottom: 20px;
+            }
+            .map-container {
+                height: 400px;
+            }
+
+            .sidebar-header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+        }
+
+        /* 添加记录模态框样式 */
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px 20px 0 0;
+            border: none;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        /* 按钮样式 */
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 30px;
+            font-weight: 500;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 用户下拉菜单 */
+        .dropdown-menu {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            padding: 10px 0;
+        }
+
+        .dropdown-item {
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .dropdown-divider {
+            margin: 8px 0;
+        }
+
+        /* 按钮容器样式 */
+        .button-container {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        /* 按钮样式 */
+        .flex-fill {
+            min-width: 120px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-outline-secondary.flex-fill:hover {
+            background-color: #6c757d;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(108, 117, 125, 0.3);
+        }
+
+        .btn-primary.flex-fill:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 576px) {
+            .flex-fill {
+                min-width: 100px;
+                padding: 8px 15px;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* 成功/错误消息提示 */
+        .alert-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            max-width: 400px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .alert-toast .alert {
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: none;
+        }
+
+        /* 加载指示器 */
+        .spinner-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            display: none;
+        }
+
+        /* 导航栏用户名样式 */
+        .navbar-brand .username-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: white;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .navbar-brand {
+                font-size: 1.2rem;
+            }
+
+            .navbar-brand i {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container">
+        <a class="navbar-brand" href="#">
+            <i class="fas fa-globe-americas"></i>
+            <span th:if="${username != null}" th:text="${username} + '的足迹地图'">足迹地图</span>
+            <span th:if="${username == null}">足迹地图</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#addRecordModal">
+                        <i class="fas fa-plus-circle"></i> 添加记录
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">
+                        <i class="fas fa-chart-line"></i> 旅行统计
+                    </a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user"></i> 个人中心
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="/profile" target="_blank"><i class="fas fa-user-circle"></i> 个人信息</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form action="/logout" method="post" style="display: inline;">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="dropdown-item text-danger" style="border: none; background: none; width: 100%; text-align: left;">
+                                    <i class="fas fa-sign-out-alt"></i> 退出登录
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- 主内容区域 -->
+<div class="main-container">
+    <div class="main-content">
+        <!-- 左侧：旅行记录列表 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h4>
+                    <i class="fas fa-map-marked-alt"></i>
+                    <span th:if="${username != null}" th:text="${username} + '的足迹地图'">我的足迹地图</span>
+                    <span th:if="${username == null}">我的足迹地图</span>
+                </h4>
+                <a href="#" class="add-record-btn" data-bs-toggle="modal" data-bs-target="#addRecordModal">
+                    <i class="fas fa-plus"></i> 添加记录
+                </a>
+            </div>
+
+            <!-- 旅行记录列表容器 -->
+            <div id="records-container">
+                <!-- 记录将通过JavaScript动态加载 -->
+            </div>
+
+            <!-- 空状态 -->
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <div class="empty-icon">
+                    <i class="fas fa-map-marked-alt"></i>
+                </div>
+                <h4>还没有旅行记录</h4>
+                <p class="mb-4">开始记录你的旅行足迹吧！</p>
+                <a href="#" class="btn-empty" data-bs-toggle="modal" data-bs-target="#addRecordModal">
+                    <i class="fas fa-plus"></i> 添加第一条记录
+                </a>
+            </div>
+        </div>
+
+        <!-- 右侧：地图容器 -->
+        <div class="map-container">
+            <div id="map">
+                <div id="map-loading" class="map-loading">
+                    <div class="text-center">
+                        <div class="loading-spinner"></div>
+                        <h5>地图加载中</h5>
+                        <p>正在初始化地图服务...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加/编辑记录模态框 -->
+<div class="modal fade" id="addRecordModal" tabindex="-1" aria-labelledby="addRecordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addRecordModalLabel">
+                    <i class="fas fa-map-marker-alt me-2"></i>添加旅行记录
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="recordForm">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">记录标题 *</label>
+                        <input type="text" class="form-control" id="title" name="title" required placeholder="例如：故宫之旅">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="locationName" class="form-label">地点名称 *</label>
+                        <input type="text" class="form-control" id="locationName" name="locationName" required
+                               placeholder="例如：北京故宫">
+                        <div class="form-text">请输入地点名称</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="latitude" class="form-label">纬度 *</label>
+                            <input type="number" step="any" class="form-control" id="latitude" name="latitude" required
+                                   placeholder="例如：39.916344">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="longitude" class="form-label">经度 *</label>
+                            <input type="number" step="any" class="form-control" id="longitude" name="longitude" required
+                                   placeholder="例如：116.397155">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="visitDate" class="form-label">访问日期 *</label>
+                        <input type="date" class="form-control" id="visitDate" name="visitDate" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label">详细地址</label>
+                        <input type="text" class="form-control" id="address" name="address" placeholder="例如：北京市东城区景山前街4号">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">地点描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" placeholder="描述这个地点的特色和背景..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="reflection" class="form-label">我的感想</label>
+                        <textarea class="form-control" id="reflection" name="reflection" rows="4" placeholder="记录你在这个地方的感受和体验..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between gap-2 button-container">
+                        <button type="button" class="btn btn-outline-secondary flex-fill" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i> 取消
+                        </button>
+                        <button type="submit" class="btn btn-primary flex-fill">
+                            <i class="fas fa-save me-2"></i> 保存记录
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- 使用高德地图 API -->
+<script src="https://webapi.amap.com/maps?v=2.0&key=644459437943d85c16cad8be7c51c3ad"></script>
+<script>
+    let map = null;
+    let markers = [];
+    let currentInfoWindow = null;
+    let records = [];
+    let currentEditingRecordId = null;
+
+    // 地图插件实例
+    let placeSearch = null;
+    let geocoder = null;
+    let autocomplete = null;
+
+    // CSRF令牌
+    let csrfToken = '';
+    let csrfHeader = '';
+
+    // 页面加载后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM加载完成，开始初始化...');
+
+        // 获取CSRF令牌
+        const csrfMeta = document.querySelector('meta[name="_csrf"]');
+        const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+
+        if (csrfMeta && csrfHeaderMeta) {
+            csrfToken = csrfMeta.getAttribute('content');
+            csrfHeader = csrfHeaderMeta.getAttribute('content');
+            console.log('✅ CSRF令牌获取成功:', csrfToken.substring(0, 10) + '...');
+        } else {
+            console.warn('⚠️ 未找到CSRF meta标签');
+        }
+
+        // 初始化事件监听器
+        initEventListeners();
+
+        // 初始化地图
+        initMap();
+
+        // 加载用户记录
+        loadUserRecords();
+
+        // 初始化地图插件
+        initMapPlugins().then(() => {
+            console.log('✅ 所有地图插件初始化完成');
+
+            // 设置默认日期为今天
+            const visitDateInput = document.getElementById('visitDate');
+            if (visitDateInput) {
+                visitDateInput.valueAsDate = new Date();
+            }
+        }).catch(error => {
+            console.error('地图插件初始化失败:', error);
+
+            // 即使地图插件失败，也要设置日期
+            const visitDateInput = document.getElementById('visitDate');
+            if (visitDateInput) {
+                visitDateInput.valueAsDate = new Date();
+            }
+        });
+    });
+
+    // 初始化地图插件
+    function initMapPlugins() {
+        return new Promise((resolve, reject) => {
+            if (typeof AMap === 'undefined') {
+                console.error('❌ 高德地图API未加载');
+                reject(new Error('高德地图API未加载'));
+                return;
+            }
+
+            console.log('✅ 地图API加载成功');
+            resolve();
+        });
+    }
+
+    // 初始化地图
+    function initMap() {
+        if (typeof AMap === 'undefined') {
+            showMapError('高德地图API加载失败<br>请检查网络连接');
+            return;
+        }
+
+        try {
+            document.getElementById('map-loading').style.display = 'none';
+
+            // 创建地图实例
+            map = new AMap.Map('map', {
+                zoom: 5,
+                center: [116.397155, 39.916344],
+                viewMode: '3D',
+                mapStyle: 'amap://styles/normal'
+            });
+
+            console.log('✅ 地图加载成功');
+
+        } catch (error) {
+            console.error('地图初始化错误:', error);
+            showMapError('地图初始化失败: ' + error.message);
+        }
+    }
+
+    // 初始化事件监听器
+    function initEventListeners() {
+        console.log('初始化事件监听器...');
+
+        // 表单提交事件
+        const recordForm = document.getElementById('recordForm');
+        if (recordForm) {
+            recordForm.addEventListener('submit', handleFormSubmit);
+        } else {
+            console.warn('未找到recordForm元素');
+        }
+
+        // 模态框关闭时重置表单
+        const modal = document.getElementById('addRecordModal');
+        if (modal) {
+            modal.addEventListener('hidden.bs.modal', resetForm);
+        }
+    }
+
+    // 表单提交前的验证
+    function validateFormBeforeSubmit() {
+        const latitude = document.getElementById('latitude').value;
+        const longitude = document.getElementById('longitude').value;
+        const locationName = document.getElementById('locationName').value;
+        const title = document.getElementById('title').value;
+        const visitDate = document.getElementById('visitDate').value;
+
+        // 验证必填字段
+        if (!title.trim()) {
+            alert('请输入记录标题');
+            document.getElementById('title').focus();
+            return false;
+        }
+
+        if (!locationName.trim()) {
+            alert('请输入地点名称');
+            document.getElementById('locationName').focus();
+            return false;
+        }
+
+        if (!latitude || !longitude) {
+            alert('请输入经纬度坐标');
+            document.getElementById('latitude').focus();
+            return false;
+        }
+
+        // 验证经纬度格式
+        const latNum = parseFloat(latitude);
+        const lngNum = parseFloat(longitude);
+
+        if (isNaN(latNum) || isNaN(lngNum)) {
+            alert('经纬度必须为数字');
+            return false;
+        }
+
+        if (latNum < -90 || latNum > 90) {
+            alert('纬度必须在-90到90之间');
+            document.getElementById('latitude').focus();
+            return false;
+        }
+
+        if (lngNum < -180 || lngNum > 180) {
+            alert('经度必须在-180到180之间');
+            document.getElementById('longitude').focus();
+            return false;
+        }
+
+        if (!visitDate) {
+            alert('请选择访问日期');
+            document.getElementById('visitDate').focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    // 处理表单提交
+    function handleFormSubmit(e) {
+        e.preventDefault();
+
+        // 验证表单
+        if (!validateFormBeforeSubmit()) {
+            return;
+        }
+
+        const formData = {
+            title: document.getElementById('title').value,
+            locationName: document.getElementById('locationName').value,
+            latitude: parseFloat(document.getElementById('latitude').value),
+            longitude: parseFloat(document.getElementById('longitude').value),
+            visitDate: document.getElementById('visitDate').value,
+            address: document.getElementById('address').value,
+            description: document.getElementById('description').value,
+            reflection: document.getElementById('reflection').value
+        };
+
+        // 根据模式选择不同的URL
+        const url = currentEditingRecordId ? `/records/update/${currentEditingRecordId}` : '/records/save';
+        const method = 'POST';
+
+        // 提交到后端
+        fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                ...(csrfToken && csrfHeader ? { [csrfHeader]: csrfToken } : {})
+            },
+            body: JSON.stringify(formData)
+        })
+            .then(response => {
+                if (!response.ok) {
+                    // 如果是403错误，可能是CSRF令牌问题
+                    if (response.status === 403) {
+                        throw new Error('权限不足，可能是CSRF令牌无效');
+                    }
+                    return response.json().then(data => {
+                        throw new Error(data.message || `HTTP错误: ${response.status}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    if (currentEditingRecordId) {
+                        // 更新现有记录
+                        const index = records.findIndex(r => r.id === currentEditingRecordId);
+                        if (index !== -1) {
+                            records[index] = data.record;
+                        }
+                        showSuccess('记录更新成功！');
+                    } else {
+                        // 添加新记录
+                        records.push(data.record);
+                        showSuccess('记录保存成功！');
+                    }
+
+                    renderRecords();
+                    addMarkersToMap();
+                    resetForm();
+
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('addRecordModal'));
+                    modal.hide();
+                } else {
+                    showError(data.message);
+                }
+            })
+            .catch(error => {
+                console.error('保存错误:', error);
+                showError('保存失败：' + error.message);
+            });
+    }
+
+    // 重置表单
+    function resetForm() {
+        document.getElementById('recordForm').reset();
+        document.getElementById('latitude').value = '';
+        document.getElementById('longitude').value = '';
+        document.getElementById('visitDate').valueAsDate = new Date();
+
+        // 清除编辑模式
+        currentEditingRecordId = null;
+
+        // 恢复模态框标题
+        document.getElementById('addRecordModalLabel').innerHTML =
+            '<i class="fas fa-map-marker-alt me-2"></i>添加旅行记录';
+    }
+
+    // 加载用户记录
+    function loadUserRecords() {
+        console.log('加载用户记录...');
+
+        // 从后端API获取数据
+        fetch('/records/api/user-records', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(csrfToken && csrfHeader ? { [csrfHeader]: csrfToken } : {})
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    if (response.status === 403) {
+                        throw new Error('权限不足，请重新登录');
+                    }
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    records = data.records;
+                    console.log(`✅ 成功加载 ${records.length} 条记录`);
+                    renderRecords();
+                    addMarkersToMap();
+                } else {
+                    console.error('获取记录失败:', data.message);
+                    showError('获取记录失败: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('获取记录错误:', error);
+                showError('获取记录时发生错误: ' + error.message);
+            });
+    }
+
+    // 渲染记录列表
+    function renderRecords() {
+        const container = document.getElementById('records-container');
+        const emptyState = document.getElementById('empty-state');
+
+        if (records.length === 0) {
+            container.innerHTML = '';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        emptyState.style.display = 'none';
+        container.innerHTML = '';
+
+        records.forEach((record, index) => {
+            const recordElement = createRecordElement(record, index);
+            container.appendChild(recordElement);
+        });
+    }
+
+    // 创建记录元素
+    function createRecordElement(record, index) {
+        const recordDiv = document.createElement('div');
+        recordDiv.className = 'record-item';
+        recordDiv.id = `record-${record.id}`;
+
+        recordDiv.innerHTML = `
+            <div class="record-title">${escapeHtml(record.title)}</div>
+            <div class="record-meta">
+                <span class="record-meta-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>${escapeHtml(record.locationName)}</span>
+                </span>
+                <span class="record-meta-item">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>${record.visitDate}</span>
+                </span>
+            </div>
+            <div class="record-details">
+                ${record.description ? `<div class="record-description">
+                    <strong>📝 描述:</strong> ${escapeHtml(record.description)}
+                </div>` : ''}
+                ${record.reflection ? `<div class="record-reflection">
+                    <strong>💭 感想:</strong> ${escapeHtml(record.reflection)}
+                </div>` : ''}
+            </div>
+            <div class="record-actions">
+                <button type="button" class="btn btn-action btn-edit" onclick="editRecord(${record.id})">
+                    <i class="fas fa-edit"></i> 编辑
+                </button>
+                <button type="button" class="btn btn-action btn-delete" onclick="deleteRecord(${record.id})">
+                    <i class="fas fa-trash"></i> 删除
+                </button>
+                <button type="button" class="btn btn-action btn-info" onclick="showRecordDetails(${index})">
+                    <i class="fas fa-info-circle"></i> 详情
+                </button>
+            </div>
+        `;
+
+        // 点击记录项定位到地图
+        recordDiv.addEventListener('click', (e) => {
+            if (!e.target.closest('.record-actions')) {
+                showRecordOnMap(index);
+            }
+        });
+
+        return recordDiv;
+    }
+
+    // 添加标记到地图
+    function addMarkersToMap() {
+        // 清除现有标记
+        markers.forEach(marker => marker.setMap(null));
+        markers = [];
+
+        records.forEach((record, index) => {
+            if (record.latitude && record.longitude) {
+                const marker = new AMap.Marker({
+                    position: [record.longitude, record.latitude],
+                    title: record.title,
+                    map: map,
+                    content: `
+                        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                                    width: 30px; height: 30px; border-radius: 50% 50% 50% 0;
+                                    transform: rotate(-45deg); position: relative;
+                                    box-shadow: 0 2px 10px rgba(0,0,0,0.3);">
+                            <div style="position: absolute; top: 50%; left: 50%;
+                                        transform: rotate(45deg) translate(-50%, -50%);
+                                        color: white; font-size: 12px;">
+                                📍
+                            </div>
+                        </div>
+                    `
+                });
+
+                const infoContent = createInfoWindowContent(record, index);
+                const infoWindow = new AMap.InfoWindow({
+                    content: infoContent,
+                    offset: new AMap.Pixel(0, -40),
+                    closeWhenClickMap: true
+                });
+
+                marker.on('click', () => {
+                    if (currentInfoWindow) {
+                        currentInfoWindow.close();
+                    }
+                    infoWindow.open(map, marker.getPosition());
+                    currentInfoWindow = infoWindow;
+                    highlightSidebarItem(index);
+                });
+
+                markers.push(marker);
+            }
+        });
+
+        // 调整视野包含所有标记
+        if (markers.length > 0) {
+            map.setFitView(markers);
+        }
+    }
+
+    // 创建信息窗口内容
+    function createInfoWindowContent(record, index) {
+        return `
+            <div style="padding:20px;max-width:350px;min-width:280px;border-radius:15px;background:white;">
+                <div style="background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);margin:-20px -20px 20px -20px;padding:20px;border-radius:15px 15px 0 0;color:white;">
+                    <h5 style="margin:0;font-weight:600;">
+                        <i class="fas fa-map-marker-alt"></i> ${escapeHtml(record.title)}
+                    </h5>
+                </div>
+                <div style="margin-bottom:15px;">
+                    <p style="margin:8px 0;display:flex;align-items:center;gap:8px;">
+                        <i class="fas fa-location-dot" style="color:#667eea;"></i>
+                        <strong>地点:</strong> ${escapeHtml(record.locationName)}
+                    </p>
+                    <p style="margin:8px 0;display:flex;align-items:center;gap:8px;color:#666;">
+                        <i class="fas fa-calendar" style="color:#667eea;"></i>
+                        <strong>日期:</strong> ${record.visitDate}
+                    </p>
+                    ${record.address ? `<p style="margin:8px 0;display:flex;align-items:center;gap:8px;">
+                        <i class="fas fa-map" style="color:#667eea;"></i>
+                        <strong>地址:</strong> ${escapeHtml(record.address)}
+                    </p>` : ''}
+                </div>
+                ${record.description ? `<div style="margin:12px 0;padding:12px;background:#f8f9fa;border-radius:8px;border-left:3px solid #95a5a6;">
+                    <strong>📝 描述:</strong> ${escapeHtml(record.description)}
+                </div>` : ''}
+                ${record.reflection ? `<div style="margin:12px 0;padding:12px;background:linear-gradient(135deg, #f8fff9 0%, #e8f5e8 100%);border-radius:8px;border-left:3px solid #27ae60;">
+                    <strong>💭 我的感想:</strong> ${escapeHtml(record.reflection)}
+                </div>` : ''}
+                <div style="margin-top:20px;text-align:center;display:flex;gap:10px;justify-content:center;">
+                    <button class="btn-action btn-edit" style="border:none;cursor:pointer;" onclick="editRecord(${record.id})">
+                        <i class="fas fa-edit"></i> 编辑
+                    </button>
+                    <button class="btn-action btn-delete" style="border:none;cursor:pointer;" onclick="deleteRecord(${record.id})">
+                        <i class="fas fa-trash"></i> 删除
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // 编辑记录 - 打开编辑模态框并填充数据
+    function editRecord(recordId) {
+        const record = records.find(r => r.id === recordId);
+        if (!record) {
+            alert('记录不存在');
+            return;
+        }
+
+        // 填充表单数据
+        document.getElementById('title').value = record.title || '';
+        document.getElementById('locationName').value = record.locationName || '';
+        document.getElementById('latitude').value = record.latitude || '';
+        document.getElementById('longitude').value = record.longitude || '';
+        document.getElementById('visitDate').value = record.visitDate || '';
+        document.getElementById('address').value = record.address || '';
+        document.getElementById('description').value = record.description || '';
+        document.getElementById('reflection').value = record.reflection || '';
+
+        // 设置编辑模式
+        currentEditingRecordId = recordId;
+
+        // 修改模态框标题
+        document.getElementById('addRecordModalLabel').innerHTML =
+            '<i class="fas fa-edit me-2"></i>编辑旅行记录';
+
+        // 显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('addRecordModal'));
+        modal.show();
+    }
+
+    // 删除记录
+    function deleteRecord(recordId) {
+        if (confirm('确定要删除这条记录吗？此操作不可恢复。')) {
+            fetch(`/records/delete/${recordId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(csrfToken && csrfHeader ? { [csrfHeader]: csrfToken } : {})
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        // 如果是403错误，可能是CSRF令牌问题
+                        if (response.status === 403) {
+                            throw new Error('权限不足，可能是CSRF令牌无效');
+                        }
+                        return response.json().then(data => {
+                            throw new Error(data.message || `HTTP错误: ${response.status}`);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        records = records.filter(record => record.id !== recordId);
+                        renderRecords();
+                        addMarkersToMap();
+                        showSuccess('记录删除成功！');
+                    } else {
+                        showError(data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('删除错误:', error);
+                    showError('删除失败：' + error.message);
+                });
+        }
+    }
+
+    // 显示成功消息
+    function showSuccess(message) {
+        // 如果已经存在Toast，先移除
+        const existingToast = document.getElementById('success-toast');
+        if (existingToast) {
+            existingToast.remove();
+        }
+
+        // 创建Toast元素
+        const toast = document.createElement('div');
+        toast.id = 'success-toast';
+        toast.innerHTML = `
+            <div style="position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                <div class="alert alert-success alert-dismissible fade show" role="alert"
+                     style="border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>${escapeHtml(message)}</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(toast);
+
+        // 5秒后自动移除
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.remove();
+            }
+        }, 5000);
+    }
+
+    // 显示错误消息
+    function showError(message) {
+        // 如果已经存在Toast，先移除
+        const existingToast = document.getElementById('error-toast');
+        if (existingToast) {
+            existingToast.remove();
+        }
+
+        // 创建Toast元素
+        const toast = document.createElement('div');
+        toast.id = 'error-toast';
+        toast.innerHTML = `
+            <div style="position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                <div class="alert alert-danger alert-dismissible fade show" role="alert"
+                     style="border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <strong>错误：</strong> ${escapeHtml(message)}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(toast);
+
+        // 10秒后自动移除
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.remove();
+            }
+        }, 10000);
+    }
+
+    // 从侧边栏点击显示地图上的记录
+    function showRecordOnMap(index) {
+        if (map && records[index]) {
+            const record = records[index];
+            if (record.latitude && record.longitude) {
+                map.setCenter([record.longitude, record.latitude]);
+                map.setZoom(15);
+                highlightSidebarItem(index);
+
+                // 触发标记的点击事件来显示信息窗口
+                if (markers[index]) {
+                    markers[index].emit('click', {target: markers[index]});
+                }
+            }
+        }
+    }
+
+    // 高亮侧边栏项目
+    function highlightSidebarItem(index) {
+        document.querySelectorAll('.record-item').forEach(item => {
+            item.classList.remove('record-active');
+        });
+
+        const recordItem = document.getElementById(`record-${records[index].id}`);
+        if (recordItem) {
+            recordItem.classList.add('record-active');
+            recordItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    // 显示记录详情
+    function showRecordDetails(index) {
+        const record = records[index];
+        if (record) {
+            const detailText = `记录详情\n\n标题: ${record.title}\n地点: ${record.locationName}\n日期: ${record.visitDate}\n${record.address ? '地址: ' + record.address + '\n' : ''}${record.description ? '\n描述: ' + record.description + '\n' : ''}${record.reflection ? '\n感想: ' + record.reflection : ''}`;
+            alert(detailText);
+        }
+    }
+
+    // HTML转义函数
+    function escapeHtml(unsafe) {
+        if (!unsafe) return '';
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // 显示地图错误
+    function showMapError(message) {
+        const loadingElement = document.getElementById('map-loading');
+        if (loadingElement) {
+            loadingElement.innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-exclamation-triangle fa-3x mb-3 text-danger"></i>
+                    <h5 class="text-danger mb-3">地图加载失败</h5>
+                    <div class="mt-3 text-start" style="max-width:400px;">
+                        <p class="mb-3">${message}</p>
+                        <p><strong>当前Key: xiaode2</strong></p>
+                        <p><strong>排查步骤:</strong></p>
+                        <ol class="text-start ps-3">
+                            <li class="mb-1">确认 Key 有 "Web端(JS API)" 权限</li>
+                            <li class="mb-1">检查网络连接</li>
+                            <li class="mb-1">清除浏览器缓存</li>
+                            <li class="mb-1">查看浏览器控制台具体错误</li>
+                        </ol>
+                    </div>
+                    <button class="btn btn-primary mt-3" onclick="location.reload()">
+                        <i class="fas fa-refresh"></i> 重新加载
+                    </button>
+                </div>
+            `;
+        }
+    }
+</script>
+</body>
+</html>

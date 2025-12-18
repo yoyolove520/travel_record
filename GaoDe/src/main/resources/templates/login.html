@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+    <title>登录 - 个人足迹地图</title>
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --accent-color: #4cc9f0;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --success-color: #4bb543;
+            --error-color: #ff6b6b;
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .auth-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            position: relative;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 25px;
+            padding: 3rem;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+            transition: var(--transition);
+            position: relative;
+            z-index: 1;
+        }
+
+        .auth-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12);
+        }
+
+        .auth-icon {
+            font-size: 5rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.5rem;
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        h2 {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+        }
+
+        .auth-subtitle {
+            color: #6c757d;
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 2.5rem;
+        }
+
+        /* 优化表单布局 - 使用百分比 */
+        .form-group {
+            margin-bottom: 2rem;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2rem;
+            position: relative;
+            width: 100%;
+            max-width: 80%; /* 表单行占据80%宽度 */
+        }
+
+        .form-row:last-of-type {
+            margin-bottom: 2.5rem;
+        }
+
+        .form-label {
+            width: 20%; /* 标签占据20%宽度 */
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--dark-color);
+            margin-bottom: 0;
+            padding-right: 1rem;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .form-control-beautify {
+            border-radius: 15px;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            font-size: 1.1rem;
+            transition: var(--transition);
+            width: 55%; /* 输入框占据55%宽度，总计20%+55%=75% */
+            flex: 0 0 auto;
+        }
+
+        .form-control-beautify:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.3rem rgba(67, 97, 238, 0.15);
+            outline: none;
+        }
+
+        .form-control-beautify::placeholder {
+            color: #adb5bd;
+        }
+
+        .btn-primary-beautify {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 12px;
+            padding: 16px 30px;
+            font-weight: 600;
+            color: white;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(67, 97, 238, 0.3);
+            width: 60%; /* 按钮占据60%宽度 */
+            font-size: 1.1rem;
+            margin: 0 auto;
+            display: block;
+        }
+
+        .btn-primary-beautify:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(67, 97, 238, 0.4);
+            color: white;
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 3rem;
+            color: #6c757d;
+            font-size: 1.1rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #eef2f7;
+        }
+
+        .auth-link {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .auth-link:hover {
+            color: var(--secondary-color);
+        }
+
+        .auth-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -2px;
+            left: 0;
+            background: linear-gradient(to right, var(--primary-color), var(--accent-color));
+            transition: var(--transition);
+        }
+
+        .auth-link:hover::after {
+            width: 100%;
+        }
+
+        /* 警告框样式 - 3秒自动消失 */
+        .alert {
+            border-radius: 15px;
+            border: none;
+            padding: 15px 20px;
+            font-size: 1rem;
+            margin-bottom: 2rem;
+            width: 80%; /* 警告框占据80%宽度 */
+            margin-left: auto;
+            margin-right: auto;
+            position: relative;
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+        }
+
+        .alert.alert-auto-hide {
+            animation: fadeOut 3s forwards;
+        }
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            70% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-10px);
+                visibility: hidden;
+                display: none;
+            }
+        }
+
+        .map-marker {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: var(--accent-color);
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            opacity: 0.7;
+            animation: pulse 2s infinite;
+        }
+
+        .map-marker::after {
+            content: "";
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+        }
+
+        @keyframes pulse {
+            0% { transform: rotate(-45deg) scale(1); }
+            50% { transform: rotate(-45deg) scale(1.1); }
+            100% { transform: rotate(-45deg) scale(1); }
+        }
+
+        .marker-1 { top: 10%; left: 20%; }
+        .marker-2 { top: 30%; right: 15%; }
+        .marker-3 { bottom: 20%; left: 10%; }
+        .marker-4 { bottom: 40%; right: 25%; }
+
+        /* 添加水平分隔线 */
+        .form-row::after {
+            content: '';
+            position: absolute;
+            bottom: -1rem;
+            left: 20%; /* 从标签结束处开始 (20%) */
+            right: 0;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #eef2f7, transparent);
+        }
+
+        .form-row:last-of-type::after {
+            display: none;
+        }
+
+        /* 大屏幕调整百分比 */
+        @media (min-width: 1400px) {
+            .form-row {
+                max-width: 75%;
+            }
+
+            .form-label {
+                width: 15%;
+            }
+
+            .form-control-beautify {
+                width: 60%;
+            }
+
+            .form-row::after {
+                left: 15%;
+            }
+
+            .btn-primary-beautify {
+                width: 55%;
+            }
+
+            .alert {
+                width: 75%;
+            }
+        }
+
+        /* 中等屏幕 */
+        @media (max-width: 1200px) {
+            .form-row {
+                max-width: 85%;
+            }
+
+            .form-label {
+                width: 22%;
+            }
+
+            .form-control-beautify {
+                width: 58%;
+            }
+
+            .form-row::after {
+                left: 22%;
+            }
+
+            .btn-primary-beautify {
+                width: 65%;
+            }
+
+            .alert {
+                width: 85%;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .form-label {
+                width: 25%; /* 中等屏幕标签占25% */
+            }
+
+            .form-control-beautify {
+                width: 55%; /* 中等屏幕输入框占55% */
+            }
+
+            .form-row::after {
+                left: 25%; /* 调整分隔线起始位置 */
+            }
+
+            .btn-primary-beautify {
+                width: 70%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .auth-card {
+                padding: 2rem;
+                margin: 1rem;
+            }
+
+            .auth-icon {
+                font-size: 4rem;
+            }
+
+            .map-marker {
+                display: none;
+            }
+
+            .form-row {
+                max-width: 90%;
+            }
+
+            .form-label {
+                width: 25%;
+                font-size: 1rem;
+                padding-right: 0.75rem;
+            }
+
+            .form-control-beautify {
+                width: 60%;
+                padding: 12px 16px;
+                font-size: 1rem;
+            }
+
+            .form-row::after {
+                left: 25%;
+            }
+
+            .btn-primary-beautify {
+                width: 85%; /* 移动端按钮稍微宽一点 */
+                padding: 14px 20px;
+            }
+
+            .alert {
+                width: 90%;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .form-row {
+                max-width: 95%;
+            }
+
+            .form-label {
+                width: 30%;
+            }
+
+            .form-control-beautify {
+                width: 60%;
+            }
+
+            .form-row::after {
+                left: 30%;
+            }
+
+            .btn-primary-beautify {
+                width: 90%;
+            }
+
+            .alert {
+                width: 95%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .form-row {
+                flex-direction: column;
+                align-items: flex-start;
+                margin-bottom: 2rem;
+                max-width: 100%;
+            }
+
+            .form-label {
+                text-align: left;
+                margin-bottom: 0.75rem;
+                width: 100%; /* 移动端标签占100%宽度 */
+                padding-right: 0;
+            }
+
+            .form-control-beautify {
+                width: 100%; /* 移动端输入框占100%宽度 */
+            }
+
+            .form-row::after {
+                bottom: -1rem;
+                left: 0; /* 移动端分隔线从头开始 */
+                right: 0;
+            }
+
+            .btn-primary-beautify {
+                width: 100%;
+            }
+
+            .alert {
+                width: 100%;
+            }
+        }
+
+        /* 超小屏幕 */
+        @media (max-width: 360px) {
+            .auth-card {
+                padding: 1.5rem;
+            }
+
+            .form-label {
+                font-size: 0.95rem;
+            }
+
+            .form-control-beautify {
+                font-size: 0.95rem;
+                padding: 10px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- 地图标记装饰 -->
+    <div class="map-marker marker-1"></div>
+    <div class="map-marker marker-2"></div>
+    <div class="map-marker marker-3"></div>
+    <div class="map-marker marker-4"></div>
+
+    <div class="auth-section">
+        <div class="auth-card">
+            <div class="auth-icon">
+                <i class="fas fa-map-marked-alt"></i>
+            </div>
+            <h2 class="fw-bold">登录足迹地图</h2>
+            <p class="auth-subtitle">探索世界，记录每一段旅程</p>
+
+            <!-- 注册成功提示 - 3秒后自动消失 -->
+            <div th:if="${param.registered}" class="alert alert-success alert-auto-hide" role="alert">
+                <i class="fas fa-check-circle me-2"></i> 注册成功！请登录您的账户。
+            </div>
+
+            <!-- 登录错误提示 - 3秒后自动消失 -->
+            <div th:if="${param.error}" class="alert alert-danger alert-auto-hide" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i> 用户名或密码错误！
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="form-group">
+                    <!-- 用户名行 -->
+                    <div class="form-row">
+                        <label for="username" class="form-label">用户名</label>
+                        <input type="text"
+                               class="form-control-beautify"
+                               id="username"
+                               name="username"
+                               required
+                               placeholder="请输入用户名">
+                    </div>
+
+                    <!-- 密码行 -->
+                    <div class="form-row">
+                        <label for="password" class="form-label">密 码</label>
+                        <input type="password"
+                               class="form-control-beautify"
+                               id="password"
+                               name="password"
+                               required
+                               placeholder="请输入密码">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary-beautify btn-lg">
+                    <i class="fas fa-sign-in-alt me-2"></i> 开始探索
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                <p class="mb-0">还没有账号？
+                    <a href="/register" class="auth-link">立即注册</a>
+                </p>
+                <p class="mt-3 text-muted">记录每一次旅行，珍藏每一段回忆</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 确保所有alert-auto-hide元素在3秒后移除（作为备用方案）
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var autoHideAlerts = document.querySelectorAll('.alert-auto-hide');
+                autoHideAlerts.forEach(function(alert) {
+                    alert.style.display = 'none';
+                });
+            }, 3000);
+        });
+    </script>
+</div>
+</body>
+</html>

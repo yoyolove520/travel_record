@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>个人资料 - 足迹地图</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary-color: #4361ee;
+      --secondary-color: #3a0ca3;
+      --accent-color: #4cc9f0;
+      --light-color: #f8f9fa;
+      --dark-color: #212529;
+      --card-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .profile-container {
+      max-width: 500px;
+      margin: 0 auto;
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .profile-card {
+      background: white;
+      border-radius: 25px;
+      padding: 2.5rem;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      position: relative;
+      border: none;
+    }
+
+    .profile-header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      position: relative;
+    }
+
+    .profile-avatar {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 1.5rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 25px rgba(67, 97, 238, 0.3);
+    }
+
+    .profile-avatar i {
+      font-size: 3rem;
+      color: white;
+    }
+
+    .profile-title {
+      background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 700;
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .profile-subtitle {
+      color: #6c757d;
+      font-size: 1.1rem;
+    }
+
+    .form-section {
+      margin-bottom: 2rem;
+      animation: slideIn 0.4s ease-out;
+      animation-fill-mode: both;
+    }
+
+    .form-section:nth-child(1) { animation-delay: 0.1s; }
+    .form-section:nth-child(2) { animation-delay: 0.2s; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .section-title {
+      color: var(--dark-color);
+      font-weight: 600;
+      font-size: 1.2rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid #e9ecef;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title i {
+      color: var(--primary-color);
+      font-size: 1.3rem;
+    }
+
+    .form-label {
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 0.5rem;
+      font-size: 0.95rem;
+    }
+
+    .input-group {
+      margin-bottom: 1.25rem;
+      transition: var(--transition);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #e9ecef;
+    }
+
+    .input-group:focus-within {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 0.2rem rgba(67, 97, 238, 0.25);
+    }
+
+    .input-group-text {
+      background: #f8f9fa;
+      border: none;
+      color: #6c757d;
+      font-size: 1rem;
+      padding: 0.75rem 1.25rem;
+      transition: var(--transition);
+    }
+
+    .form-control {
+      border: none;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      transition: var(--transition);
+      background: white;
+    }
+
+    .form-control:focus {
+      box-shadow: none;
+    }
+
+    .form-control[readonly] {
+      background-color: #f8f9fa;
+      cursor: not-allowed;
+    }
+
+    .form-text {
+      font-size: 0.85rem;
+      color: #6c757d;
+      margin-top: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .form-text i {
+      font-size: 0.9rem;
+    }
+
+    .btn-primary-beautify {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      border: none;
+      border-radius: 12px;
+      padding: 0.9rem 2rem;
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: white;
+      transition: var(--transition);
+      box-shadow: 0 4px 15px rgba(67, 97, 238, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn-primary-beautify:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(67, 97, 238, 0.4);
+      color: white;
+    }
+
+    .btn-outline-beautify {
+      background: white;
+      border: 2px solid var(--primary-color);
+      border-radius: 12px;
+      padding: 0.9rem 2rem;
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: var(--primary-color);
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      text-decoration: none;
+    }
+
+    .btn-outline-beautify:hover {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(67, 97, 238, 0.3);
+    }
+
+    .button-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    @media (min-width: 576px) {
+      .button-group {
+        flex-direction: row;
+      }
+    }
+
+    .alert-custom {
+      border-radius: 12px;
+      border: none;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      animation: slideIn 0.4s ease-out;
+    }
+
+    .alert-success-custom {
+      background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+      color: #155724;
+      border-left: 4px solid #28a745;
+    }
+
+    .alert-danger-custom {
+      background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+      color: #721c24;
+      border-left: 4px solid #dc3545;
+    }
+
+    .alert-custom i {
+      margin-right: 0.5rem;
+    }
+
+    /* 地图标记装饰 */
+    .map-marker {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: var(--accent-color);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      opacity: 0.2;
+    }
+
+    .map-marker::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: white;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+    }
+
+    .marker-1 { top: 10%; left: 10%; }
+    .marker-2 { top: 20%; right: 15%; }
+    .marker-3 { bottom: 15%; left: 15%; }
+    .marker-4 { bottom: 25%; right: 10%; }
+
+    @media (max-width: 768px) {
+      .profile-container {
+        padding: 1rem;
+      }
+      .profile-card {
+        padding: 2rem;
+      }
+      .profile-avatar {
+        width: 80px;
+        height: 80px;
+      }
+      .profile-avatar i {
+        font-size: 2.5rem;
+      }
+      .map-marker {
+        display: none;
+      }
+    }
+
+    .error-message {
+      color: #dc3545;
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+      display: none;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .input-error {
+      border-color: #dc3545 !important;
+    }
+
+    .input-error:focus {
+      box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+    }
+
+    .success-message {
+      color: #28a745;
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+      display: none;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* 加载指示器 */
+    .spinner-border {
+      width: 1rem;
+      height: 1rem;
+      margin-right: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+<!-- 地图标记装饰 -->
+<div class="map-marker marker-1"></div>
+<div class="map-marker marker-2"></div>
+<div class="map-marker marker-3"></div>
+<div class="map-marker marker-4"></div>
+
+<div class="profile-container">
+  <div class="profile-card">
+    <div class="profile-header">
+      <div class="profile-avatar">
+        <i class="fas fa-user-cog"></i>
+      </div>
+      <h1 class="profile-title">个人资料</h1>
+      <p class="profile-subtitle">管理您的账户信息</p>
+    </div>
+
+    <!-- 成功消息 -->
+    <div th:if="${success}" class="alert alert-success-custom alert-custom">
+      <i class="fas fa-check-circle"></i> 资料更新成功！
+    </div>
+
+    <!-- 错误消息 -->
+    <div th:if="${error}" class="alert alert-danger-custom alert-custom">
+      <i class="fas fa-exclamation-circle"></i>
+      <span th:text="${error}">错误信息</span>
+    </div>
+
+    <form th:action="@{/profile/update}" method="post" id="profileForm">
+      <!-- CSRF Token -->
+      <input type="hidden" th:name="${_csrf != null ? _csrf.parameterName : '_csrf'}"
+             th:value="${_csrf != null ? _csrf.token : ''}" />
+
+      <!-- 基本信息部分 -->
+      <div class="form-section">
+        <h4 class="section-title">
+          <i class="fas fa-user-circle"></i>基本信息
+        </h4>
+
+        <div class="mb-3">
+          <label class="form-label">用户名</label>
+          <div class="input-group">
+              <span class="input-group-text">
+                <i class="fas fa-user"></i>
+              </span>
+            <input type="text" class="form-control"
+                   th:value="${user.username}" readonly>
+          </div>
+          <div class="form-text">
+            <i class="fas fa-info-circle"></i> 用户名不可修改
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="email" class="form-label">邮箱地址</label>
+          <div class="input-group">
+              <span class="input-group-text">
+                <i class="fas fa-envelope"></i>
+              </span>
+            <input type="email" class="form-control"
+                   id="email" name="email" th:value="${user.email}"
+                   placeholder="请输入邮箱地址">
+          </div>
+          <div class="error-message" id="email-error">
+            <i class="fas fa-exclamation-circle"></i> 请输入有效的邮箱地址
+          </div>
+        </div>
+      </div>
+
+      <!-- 密码修改部分 -->
+      <div class="form-section">
+        <h4 class="section-title">
+          <i class="fas fa-key"></i>修改密码
+        </h4>
+
+        <div class="mb-3">
+          <label for="currentPassword" class="form-label">当前密码</label>
+          <div class="input-group">
+              <span class="input-group-text">
+                <i class="fas fa-lock"></i>
+              </span>
+            <input type="password" class="form-control"
+                   id="currentPassword" name="currentPassword"
+                   placeholder="请输入当前密码">
+          </div>
+          <div class="error-message" id="current-password-error">
+            <i class="fas fa-exclamation-circle"></i> 当前密码错误
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="newPassword" class="form-label">新密码</label>
+          <div class="input-group">
+              <span class="input-group-text">
+                <i class="fas fa-key"></i>
+              </span>
+            <input type="password" class="form-control"
+                   id="newPassword" name="newPassword"
+                   placeholder="请输入新密码">
+          </div>
+          <div class="error-message" id="new-password-error">
+            <i class="fas fa-exclamation-circle"></i> 密码至少8位，包含字母和数字
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="confirmPassword" class="form-label">确认新密码</label>
+          <div class="input-group">
+              <span class="input-group-text">
+                <i class="fas fa-key"></i>
+              </span>
+            <input type="password" class="form-control"
+                   id="confirmPassword" name="confirmPassword"
+                   placeholder="请再次输入新密码">
+          </div>
+          <div class="error-message" id="confirm-password-error">
+            <i class="fas fa-exclamation-circle"></i> 两次输入的密码不一致
+          </div>
+        </div>
+
+        <div class="form-text mt-3">
+          <i class="fas fa-info-circle"></i> 仅修改密码时需要填写以上三项
+        </div>
+      </div>
+
+      <!-- 按钮组 -->
+      <div class="button-group">
+        <button type="submit" class="btn btn-primary-beautify" id="submitBtn">
+          <i class="fas fa-save me-2"></i> 保存更改
+        </button>
+        <a href="/map" class="btn btn-outline-beautify">
+          <i class="fas fa-arrow-left me-2"></i> 返回地图
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    console.log('个人资料页面加载完成');
+
+    // 初始化事件监听器
+    initEventListeners();
+
+    // 清理后端错误提示
+    clearBackendErrors();
+  });
+
+  function initEventListeners() {
+    const form = document.getElementById('profileForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    if (form) {
+      // 只在表单提交时验证，避免频繁验证
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // 清除所有错误提示
+        clearAllErrors();
+
+        // 验证表单
+        if (validateForm()) {
+          // 显示加载状态
+          showLoading(true);
+
+          // 提交表单
+          form.submit();
+        }
+      });
+    }
+
+    // 邮箱验证（失焦时验证）
+    const emailInput = document.getElementById('email');
+    if (emailInput) {
+      emailInput.addEventListener('blur', function() {
+        if (this.value && !isValidEmail(this.value)) {
+          showError('email-error', '请输入有效的邮箱地址');
+          this.closest('.input-group').classList.add('input-error');
+        } else {
+          hideError('email-error');
+          this.closest('.input-group').classList.remove('input-error');
+        }
+      });
+    }
+
+    // 新密码验证（失焦时验证）
+    const newPasswordInput = document.getElementById('newPassword');
+    if (newPasswordInput) {
+      newPasswordInput.addEventListener('blur', function() {
+        if (this.value && !isValidPassword(this.value)) {
+          showError('new-password-error', '密码至少8位，包含字母和数字');
+          this.closest('.input-group').classList.add('input-error');
+        } else {
+          hideError('new-password-error');
+          this.closest('.input-group').classList.remove('input-error');
+        }
+      });
+    }
+
+    // 确认密码验证（失焦时验证）
+    const confirmPasswordInput = document.getElementById('confirmPassword');
+    const newPasswordConfirm = document.getElementById('newPassword');
+    if (confirmPasswordInput && newPasswordConfirm) {
+      confirmPasswordInput.addEventListener('blur', function() {
+        if (this.value && this.value !== newPasswordConfirm.value) {
+          showError('confirm-password-error', '两次输入的密码不一致');
+          this.closest('.input-group').classList.add('input-error');
+        } else {
+          hideError('confirm-password-error');
+          this.closest('.input-group').classList.remove('input-error');
+        }
+      });
+    }
+
+    // 实时更新确认密码验证
+    if (newPasswordConfirm && confirmPasswordInput) {
+      newPasswordConfirm.addEventListener('input', function() {
+        if (confirmPasswordInput.value && this.value !== confirmPasswordInput.value) {
+          showError('confirm-password-error', '两次输入的密码不一致');
+          confirmPasswordInput.closest('.input-group').classList.add('input-error');
+        } else {
+          hideError('confirm-password-error');
+          confirmPasswordInput.closest('.input-group').classList.remove('input-error');
+        }
+      });
+    }
+  }
+
+  function validateForm() {
+    let isValid = true;
+
+    // 验证邮箱
+    const email = document.getElementById('email');
+    if (email && email.value && !isValidEmail(email.value)) {
+      showError('email-error', '请输入有效的邮箱地址');
+      email.closest('.input-group').classList.add('input-error');
+      isValid = false;
+    }
+
+    const currentPassword = document.getElementById('currentPassword');
+    const newPassword = document.getElementById('newPassword');
+    const confirmPassword = document.getElementById('confirmPassword');
+
+    // 检查是否需要修改密码
+    const isChangingPassword = newPassword.value || confirmPassword.value || currentPassword.value;
+
+    if (isChangingPassword) {
+      // 修改密码时需要验证所有密码字段
+
+      // 验证当前密码（必填）
+      if (!currentPassword.value) {
+        showError('current-password-error', '请输入当前密码');
+        currentPassword.closest('.input-group').classList.add('input-error');
+        isValid = false;
+      }
+
+      // 验证新密码
+      if (!newPassword.value) {
+        showError('new-password-error', '请输入新密码');
+        newPassword.closest('.input-group').classList.add('input-error');
+        isValid = false;
+      } else if (!isValidPassword(newPassword.value)) {
+        showError('new-password-error', '密码至少8位，包含字母和数字');
+        newPassword.closest('.input-group').classList.add('input-error');
+        isValid = false;
+      }
+
+      // 验证确认密码
+      if (!confirmPassword.value) {
+        showError('confirm-password-error', '请确认新密码');
+        confirmPassword.closest('.input-group').classList.add('input-error');
+        isValid = false;
+      } else if (newPassword.value !== confirmPassword.value) {
+        showError('confirm-password-error', '两次输入的密码不一致');
+        confirmPassword.closest('.input-group').classList.add('input-error');
+        isValid = false;
+      }
+
+      // 检查新密码是否与当前密码相同
+      if (currentPassword.value && newPassword.value &&
+              currentPassword.value === newPassword.value) {
+        showError('new-password-error', '新密码不能与当前密码相同');
+        newPassword.closest('.input-group').classList.add('input-error');
+        isValid = false;
+      }
+    }
+
+    return isValid;
+  }
+
+  function isValidEmail(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
+  function isValidPassword(password) {
+    // 至少8个字符，包含字母和数字
+    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
+    return passwordRegex.test(password);
+  }
+
+  function showError(elementId, message) {
+    const element = document.getElementById(elementId);
+    if (element) {
+      element.textContent = message;
+      element.style.display = 'flex';
+    }
+  }
+
+  function hideError(elementId) {
+    const element = document.getElementById(elementId);
+    if (element) {
+      element.style.display = 'none';
+    }
+  }
+
+  function clearAllErrors() {
+    // 隐藏所有错误消息
+    const errorMessages = document.querySelectorAll('.error-message');
+    errorMessages.forEach(function(element) {
+      element.style.display = 'none';
+    });
+
+    // 移除所有错误样式
+    const inputGroups = document.querySelectorAll('.input-group');
+    inputGroups.forEach(function(element) {
+      element.classList.remove('input-error');
+    });
+  }
+
+  function showLoading(isLoading) {
+    const submitBtn = document.getElementById('submitBtn');
+    if (!submitBtn) return;
+
+    if (isLoading) {
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 保存中...';
+      submitBtn.disabled = true;
+    } else {
+      submitBtn.innerHTML = '<i class="fas fa-save me-2"></i> 保存更改';
+      submitBtn.disabled = false;
+    }
+  }
+
+  function clearBackendErrors() {
+    // 如果有后端返回的错误，3秒后自动消失
+    const backendError = document.querySelector('.alert-danger-custom');
+    if (backendError) {
+      setTimeout(function() {
+        backendError.style.opacity = '0';
+        backendError.style.transition = 'opacity 0.5s ease';
+        setTimeout(function() {
+          backendError.remove();
+        }, 500);
+      }, 5000);
+    }
+
+    // 如果有后端返回的成功消息，3秒后自动消失
+    const backendSuccess = document.querySelector('.alert-success-custom');
+    if (backendSuccess) {
+      setTimeout(function() {
+        backendSuccess.style.opacity = '0';
+        backendSuccess.style.transition = 'opacity 0.5s ease';
+        setTimeout(function() {
+          backendSuccess.remove();
+        }, 500);
+      }, 3000);
+    }
+  }
+
+  // 自动隐藏前端错误提示（3秒后）
+  function autoHideError(elementId) {
+    setTimeout(function() {
+      hideError(elementId);
+      const inputElement = document.getElementById(elementId.replace('-error', ''));
+      if (inputElement && inputElement.closest('.input-group')) {
+        inputElement.closest('.input-group').classList.remove('input-error');
+      }
+    }, 3000);
+  }
+
+  // 重写错误显示函数，添加自动隐藏
+  function showErrorWithAutoHide(elementId, message) {
+    showError(elementId, message);
+    autoHideError(elementId);
+  }
+</script>
+</body>
+</html>
